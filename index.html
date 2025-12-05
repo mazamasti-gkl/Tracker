@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Budget Tracker — App created by Bibin</title>
+  <style>
+    :root{--bg:#f5f7fb;--card:#fff;--accent:#1565c0;--muted:#6b7280}
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:#0f172a}
+    .container{max-width:960px;margin:28px auto;padding:18px}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    .col{display:flex;gap:12px;flex-wrap:wrap}
+    .btn{display:inline-block;padding:10px 14px;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none;border:none;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(15,23,42,0.06);color:var(--accent)}
+    input,select,textarea{padding:10px;border-radius:8px;border:1px solid #e6edf3;width:100%}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .center{text-align:center}
+    footer{position:fixed;right:12px;bottom:12px;font-size:12px;color:var(--muted)}
+    .hidden{display:none}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:8px;border-bottom:1px solid #f0f3f7;text-align:left}
+    .muted{color:var(--muted)}
+    .progress-wrap{background:#eef3fb;border-radius:12px;padding:6px}
+    .progress{height:14px;border-radius:10px;background:linear-gradient(90deg,var(--accent),#4f9ff3);width:0}
+    .small{font-size:13px}
+    .actions{display:flex;gap:8px;flex-wrap:wrap}
+    .danger{background:#ef4444}
+    .right{text-align:right}
+    @media (max-width:640px){.grid{grid-template-columns:1fr}.container{margin:10px;padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Budget Tracker</h1>
+      <div class="muted small">Secure local app — stored on device</div>
+    </header>
+
+    <!-- Welcome / Login -->
+    <div id="view-login" class="card">
+      <div id="welcome" class="center">
+        <h2>Welcome</h2>
+        <p class="muted">Login or create an account. Data is stored locally on this device.</p>
+      </div>
+      <div style="margin-top:12px">
+        <div class="grid">
+          <div>
+            <label>Username</label>
+            <input id="login-username" placeholder="e.g. bibin" />
+          </div>
+          <div>
+            <label>Password</label>
+            <input id="login-password" type="password" placeholder="password" />
+          </div>
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+          <button id="btn-login" class="btn">Login</button>
+          <button id="btn-register" class="btn ghost">Create account</button>
+          <label style="margin-left:auto;font-size:13px"><input id="remember" type="checkbox" /> Remember</label>
+        </div>
+        <div style="margin-top:10px" id="login-msg" class="muted small"></div>
+      </div>
+    </div>
+
+    <!-- Home -->
+    <div id="view-home" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <strong id="home-user"></strong>
+          <div class="muted small">Manage trackers for building/contractor payments</div>
+        </div>
+        <div class="actions">
+          <button id="btn-export-json" class="btn ghost">Export JSON</button>
+          <button id="btn-import-json" class="btn ghost">Import JSON</button>
+          <button id="btn-logout" class="btn">Logout</button>
+        </div>
+      </div>
+
+      <hr style="margin:12px 0" />
+      <div class="col">
+        <div class="card" style="flex:1">
+          <h3>New Tracker</h3>
+          <div class="small muted">Create a new file for a project</div>
+          <div style="margin-top:10px">
+            <label>Tracker name</label>
+            <input id="new-name" placeholder="e.g. Salim Home Renovation" />
+            <label style="margin-top:8px">Total amount payable (number)</label>
+            <input id="new-total" placeholder="e.g. 1000" />
+            <label style="margin-top:8px">Currency (optional)</label>
+            <input id="new-currency" placeholder="e.g. KWD or USD" />
+            <div style="margin-top:10px;display:flex;gap:8px">
+              <button id="btn-create" class="btn">Create</button>
+              <button id="btn-create-with-payment" class="btn ghost">Create + initial payment</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="flex:1">
+          <h3>Saved Trackers</h3>
+          <div class="muted small">Open, rename or delete a saved tracker</div>
+          <div style="margin-top:10px">
+            <input id="search" placeholder="Search trackers" />
+            <div id="saved-list" style="margin-top:10px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tracker Detail -->
+    <div id="view-tracker" class="card hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2 id="tracker-title" style="margin:0"></h2>
+          <div class="muted small" id="tracker-meta"></div>
+        </div>
+        <div class="actions">
+          <button id="btn-savepdf" class="btn">Save as PDF</button>
+          <button id="btn-back" class="btn ghost">Back</button>
+          <button id="btn-delete-tracker" class="btn danger">Delete</button>
+        </div>
+      </div>
+
+      <hr />
+      <div class="grid">
+        <div class="card">
+          <label>Total payable</label>
+          <div style="font-weight:700;font-size:18px" id="total-payable"></div>
+          <div class="small muted" id="currency-label"></div>
+
+          <div style="margin-top:12px">
+            <label>Summary</label>
+            <div class="small">Paid: <strong id="amount-paid"></strong> — Remaining: <strong id="remaining"></strong></div>
+            <div style="margin-top:8px" class="progress-wrap"><div id="progress" class="progress"></div></div>
+            <div class="small muted" id="percent-paid"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="small">Add payment</h3>
+          <label>Amount</label>
+          <input id="pay-amount" placeholder="e.g. 100" />
+          <label style="margin-top:8px">Date</label>
+          <input id="pay-date" type="date" />
+          <label style="margin-top:8px">Method</label>
+          <select id="pay-method"><option value="cash">Cash</option><option value="cheque">Cheque</option><option value="online">Online</option></select>
+          <label style="margin-top:8px">Note (optional)</label>
+          <input id="pay-note" placeholder="e.g. advance" />
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button id="btn-add-payment" class="btn">Add payment</button>
+            <button id="btn-skip" class="btn ghost">Skip</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:14px" class="card">
+        <h3 class="small">Payments</h3>
+        <div id="payments-table-wrap"></div>
+      </div>
+    </div>
+
+    <div id="hidden-pdf-target" class="hidden"></div>
+
+  </div>
+
+  <footer>App created by Bibin</footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.3/html2pdf.bundle.min.js"></script>
+  <script>
+    // Simple localStorage-backed Contractor Tracker
+    const qs = sel => document.querySelector(sel);
+    const qsa = sel => Array.from(document.querySelectorAll(sel));
+
+    // Views
+    const viewLogin = qs('#view-login');
+    const viewHome = qs('#view-home');
+    const viewTracker = qs('#view-tracker');
+
+    // Login elements
+    const loginUser = qs('#login-username');
+    const loginPass = qs('#login-password');
+    const btnLogin = qs('#btn-login');
+    const btnRegister = qs('#btn-register');
+    const loginMsg = qs('#login-msg');
+    const rememberCb = qs('#remember');
+
+    // Home elements
+    const homeUser = qs('#home-user');
+    const btnLogout = qs('#btn-logout');
+    const btnCreate = qs('#btn-create');
+    const btnCreateWithPayment = qs('#btn-create-with-payment');
+    const newName = qs('#new-name');
+    const newTotal = qs('#new-total');
+    const newCurrency = qs('#new-currency');
+    const savedList = qs('#saved-list');
+    const searchInput = qs('#search');
+    const btnExportJson = qs('#btn-export-json');
+    const btnImportJson = qs('#btn-import-json');
+
+    // Tracker elements
+    const trackerTitle = qs('#tracker-title');
+    const trackerMeta = qs('#tracker-meta');
+    const totalPayableEl = qs('#total-payable');
+    const currencyLabel = qs('#currency-label');
+    const amountPaidEl = qs('#amount-paid');
+    const remainingEl = qs('#remaining');
+    const percentPaidEl = qs('#percent-paid');
+    const progressEl = qs('#progress');
+    const payAmount = qs('#pay-amount');
+    const payDate = qs('#pay-date');
+    const payMethod = qs('#pay-method');
+    const payNote = qs('#pay-note');
+    const btnAddPayment = qs('#btn-add-payment');
+    const paymentsWrap = qs('#payments-table-wrap');
+    const btnBack = qs('#btn-back');
+    const btnSavePdf = qs('#btn-savepdf');
+    const btnDeleteTracker = qs('#btn-delete-tracker');
+
+    // Footer text used in PDF
+    const footerText = 'App created by Bibin';
+
+    // Helpers
+    const uid = prefix => prefix + '-' + Math.random().toString(36).slice(2,9);
+    const nowISO = () => new Date().toISOString();
+    function fmtCurrency(n, c){ if(n==null) return '-'; return (c?c+' ':'') + Number(n).toLocaleString(); }
+
+    // STORAGE KEYS
+    const USERS_KEY = 'bibin_users_v1';
+    const CURRENT_KEY = 'bibin_current_user_v1';
+    const TRACKERS_KEY = user => 'bibin_trackers_' + user;
+
+    // User/session
+    let currentUser = null;
+
+    // --- crypto hash for password (sha-256) ---
+    async function hashStr(text){
+      const enc = new TextEncoder();
+      const data = enc.encode(text);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      const arr = Array.from(new Uint8Array(hash));
+      return arr.map(b=>b.toString(16).padStart(2,'0')).join('');
+    }
+
+    function loadUsers(){
+      return JSON.parse(localStorage.getItem(USERS_KEY) || '{}');
+    }
+    function saveUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+
+    // trackers
+    function loadTrackers(user){ return JSON.parse(localStorage.getItem(TRACKERS_KEY(user)) || '[]'); }
+    function saveTrackers(user, trackers){ localStorage.setItem(TRACKERS_KEY(user), JSON.stringify(trackers)); }
+
+    // UI state
+    function showView(v){ [viewLogin, viewHome, viewTracker].forEach(x=>x.classList.add('hidden')); v.classList.remove('hidden'); }
+
+    // Register
+    btnRegister.addEventListener('click', async ()=>{
+      const u = loginUser.value.trim();
+      const p = loginPass.value;
+      if(!u || !p){ loginMsg.textContent = 'Enter username and password.'; return; }
+      const users = loadUsers();
+      if(users[u]){ loginMsg.textContent = 'User exists. Please login.'; return; }
+      const h = await hashStr(p);
+      users[u] = {passwordHash:h, createdAt: nowISO()};
+      saveUsers(users);
+      loginMsg.textContent = 'Account created. Please login.';
+      loginPass.value = '';
+    });
+
+    // Login
+    btnLogin.addEventListener('click', async ()=>{
+      const u = loginUser.value.trim();
+      const p = loginPass.value;
+      if(!u || !p){ loginMsg.textContent = 'Enter username and password.'; return; }
+      const users = loadUsers();
+      if(!users[u]){ loginMsg.textContent = 'No such user. Create account first.'; return; }
+      const h = await hashStr(p);
+      if(h !== users[u].passwordHash){ loginMsg.textContent = 'Incorrect password.'; return; }
+      // success
+      currentUser = u;
+      if(rememberCb.checked) localStorage.setItem(CURRENT_KEY, u); else localStorage.removeItem(CURRENT_KEY);
+      loginUser.value=''; loginPass.value=''; loginMsg.textContent='';
+      openHome();
+    });
+
+    // Auto-login if remembered
+    window.addEventListener('load', ()=>{
+      const remembered = localStorage.getItem(CURRENT_KEY);
+      if(remembered) { currentUser = remembered; openHome(); } else showView(viewLogin);
+    });
+
+    // Home functions
+    function openHome(){
+      homeUser.textContent = currentUser;
+      renderSavedList();
+      showView(viewHome);
+    }
+
+    btnLogout.addEventListener('click', ()=>{ currentUser=null; localStorage.removeItem(CURRENT_KEY); showView(view-login); location.reload(); });
+
+    // Create tracker
+    btnCreate.addEventListener('click', ()=>createTracker(false));
+    btnCreateWithPayment.addEventListener('click', ()=>createTracker(true));
+
+    function createTracker(withPayment){
+      const name = newName.value.trim();
+      const total = parseFloat(newTotal.value);
+      const currency = newCurrency.value.trim();
+      if(!name || !total || isNaN(total)) { alert('Enter name and valid total amount'); return; }
+      const trackers = loadTrackers(currentUser);
+      const t = {id:uid('tracker'),name, totalPayable: total, currency: currency || '', createdAt: nowISO(), payments: [], notes:'', lastUpdated: nowISO() };
+      if(withPayment){
+        const amt = prompt('Enter initial payment amount (or leave blank to skip)');
+        if(amt){ const a = parseFloat(amt); if(!isNaN(a) && a>0){ const d = prompt('Date for payment (YYYY-MM-DD) or leave blank for today', new Date().toISOString().slice(0,10)) || new Date().toISOString().slice(0,10); t.payments.push({id:uid('pay'),amount:a,date:d,method:'cash',note:'Initial payment'}); } }
+      }
+      trackers.unshift(t);
+      saveTrackers(currentUser, trackers);
+      newName.value=''; newTotal.value=''; newCurrency.value='';
+      renderSavedList();
+      alert('Tracker created and saved.');
+    }
+
+    function renderSavedList(){
+      const trackers = loadTrackers(currentUser);
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = trackers.filter(tr=>!q || tr.name.toLowerCase().includes(q));
+      savedList.innerHTML='';
+      if(!filtered.length){ savedList.innerHTML = '<div class="muted small">No saved trackers</div>'; return; }
+      filtered.forEach(t=>{
+        const wrap = document.createElement('div');
+        wrap.className='card';
+        wrap.style.marginBottom='8px';
+        wrap.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <strong>${escapeHtml(t.name)}</strong>
+              <div class="small muted">Total: ${fmtCurrency(t.totalPayable,t.currency)} • Payments: ${t.payments.length}</div>
+            </div>
+            <div class="actions">
+              <button class="btn open">Open</button>
+              <button class="btn ghost rename">Rename</button>
+              <button class="btn danger delete">Delete</button>
+            </div>
+          </div>
+        `;
+        savedList.appendChild(wrap);
+        wrap.querySelector('.open').addEventListener('click', ()=>openTracker(t.id));
+        wrap.querySelector('.rename').addEventListener('click', ()=>{
+          const nn = prompt('New name', t.name); if(nn){ t.name = nn; t.lastUpdated = nowISO(); const arr = loadTrackers(currentUser); const idx = arr.findIndex(x=>x.id===t.id); arr[idx]=t; saveTrackers(currentUser,arr); renderSavedList(); }
+        });
+        wrap.querySelector('.delete').addEventListener('click', ()=>{
+          if(confirm('Delete this tracker?')){ let arr = loadTrackers(currentUser); arr = arr.filter(x=>x.id!==t.id); saveTrackers(currentUser,arr); renderSavedList(); }
+        });
+      });
+    }
+
+    searchInput.addEventListener('input', renderSavedList);
+
+    // Open tracker
+    let activeTracker = null;
+    function openTracker(id){
+      const arr = loadTrackers(currentUser);
+      const t = arr.find(x=>x.id===id);
+      if(!t) return alert('Tracker not found');
+      activeTracker = t;
+      trackerTitle.textContent = t.name;
+      trackerMeta.textContent = `Created: ${t.createdAt.split('T')[0]} • Updated: ${t.lastUpdated.split('T')[0]}`;
+      totalPayableEl.textContent = fmtCurrency(t.totalPayable, t.currency);
+      currencyLabel.textContent = t.currency ? ('Currency: '+t.currency) : '';
+      renderTrackerSummary();
+      renderPaymentsTable();
+      showView(viewTracker);
+    }
+
+    function renderTrackerSummary(){
+      const total = Number(activeTracker.totalPayable||0);
+      const paid = activeTracker.payments.reduce((s,p)=>s+Number(p.amount||0),0);
+      const rem = Math.max(0, total - paid);
+      const pct = total? Math.min(100, Math.round((paid/total)*10000)/100) : 0;
+      amountPaidEl.textContent = fmtCurrency(paid, activeTracker.currency);
+      remainingEl.textContent = fmtCurrency(rem, activeTracker.currency);
+      percentPaidEl.textContent = pct + '% paid';
+      progressEl.style.width = pct + '%';
+    }
+
+    function renderPaymentsTable(){
+      const arr = activeTracker.payments.slice().sort((a,b)=> (b.date||'') - (a.date||''));
+      if(!arr.length){ paymentsWrap.innerHTML = '<div class="muted">No payments yet.</div>'; return; }
+      const table = document.createElement('table');
+      table.innerHTML = `<thead><tr><th>Amount</th><th>Date</th><th>Method</th><th>Note</th><th class="right">Actions</th></tr></thead>`;
+      const body = document.createElement('tbody');
+      arr.forEach(p=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${fmtCurrency(p.amount, activeTracker.currency)}</td>
+          <td>${escapeHtml(p.date||'')}</td>
+          <td>${escapeHtml(p.method||'')}</td>
+          <td>${escapeHtml(p.note||'')}</td>
+          <td class="right"><button class="btn ghost edit">Edit</button> <button class="btn danger del">Delete</button></td>
+        `;
+        body.appendChild(tr);
+        tr.querySelector('.del').addEventListener('click', ()=>{
+          if(confirm('Delete this payment?')){
+            activeTracker.payments = activeTracker.payments.filter(x=>x.id!==p.id);
+            activeTracker.lastUpdated = nowISO(); saveActive(); renderTrackerSummary(); renderPaymentsTable();
+          }
+        });
+        tr.querySelector('.edit').addEventListener('click', ()=>{
+          const na = prompt('Amount', p.amount); if(na){ p.amount = parseFloat(na); p.date = prompt('Date', p.date) || p.date; p.method = prompt('Method', p.method) || p.method; p.note = prompt('Note', p.note) || p.note; activeTracker.lastUpdated = nowISO(); saveActive(); renderTrackerSummary(); renderPaymentsTable(); }
+        });
+      });
+      table.appendChild(body);
+      paymentsWrap.innerHTML = '';
+      paymentsWrap.appendChild(table);
+    }
+
+    // Add payment
+    btnAddPayment.addEventListener('click', ()=>{
+      const a = parseFloat(payAmount.value);
+      if(isNaN(a) || a<=0){ alert('Enter valid amount'); return; }
+      const d = payDate.value || new Date().toISOString().slice(0,10);
+      const m = payMethod.value;
+      const note = payNote.value.trim();
+      activeTracker.payments.push({id:uid('pay'),amount:a,date:d,method:m,note});
+      activeTracker.lastUpdated = nowISO(); saveActive();
+      payAmount.value=''; payDate.value=''; payNote.value='';
+      renderTrackerSummary(); renderPaymentsTable();
+    });
+
+    qs('#btn-skip').addEventListener('click', ()=>{ payAmount.value=''; payDate.value=''; payNote.value=''; alert('Skipped adding payment.'); });
+
+    function saveActive(){
+      const arr = loadTrackers(currentUser);
+      const idx = arr.findIndex(x=>x.id===activeTracker.id);
+      if(idx>-1) arr[idx] = activeTracker; else arr.unshift(activeTracker);
+      saveTrackers(currentUser, arr);
+    }
+
+    btnBack.addEventListener('click', ()=>{ activeTracker=null; showView(viewHome); renderSavedList(); });
+
+    btnDeleteTracker.addEventListener('click', ()=>{
+      if(!confirm('Delete this tracker and all payments?')) return;
+      let arr = loadTrackers(currentUser); arr = arr.filter(x=>x.id!==activeTracker.id); saveTrackers(currentUser, arr); activeTracker=null; showView(viewHome); renderSavedList();
+    });
+
+    // Save as PDF using html2pdf
+    btnSavePdf.addEventListener('click', async ()=>{
+      // build printable HTML
+      const total = activeTracker.totalPayable;
+      const paid = activeTracker.payments.reduce((s,p)=>s+Number(p.amount||0),0);
+      const rem = Math.max(0, total - paid);
+      const pct = total? Math.min(100, Math.round((paid/total)*10000)/100) : 0;
+      const doc = document.createElement('div');
+      doc.style.fontFamily='Arial, Helvetica, sans-serif';
+      doc.style.padding='18px';
+      doc.innerHTML = `<h2>${escapeHtml(activeTracker.name)}</h2>
+        <div>Total payable: ${fmtCurrency(total, activeTracker.currency)}</div>
+        <div>Paid: ${fmtCurrency(paid, activeTracker.currency)} — Remaining: ${fmtCurrency(rem, activeTracker.currency)} — ${pct}% paid</div>
+        <hr />
+        <h3>Payments</h3>
+      `;
+      const table = document.createElement('table'); table.style.width='100%'; table.style.borderCollapse='collapse';
+      table.innerHTML = '<thead><tr><th style="text-align:left">Amount</th><th>Date</th><th>Method</th><th>Note</th></tr></thead>';
+      const body = document.createElement('tbody');
+      activeTracker.payments.forEach(p=>{ const tr = document.createElement('tr'); tr.innerHTML = `<td>${fmtCurrency(p.amount, activeTracker.currency)}</td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.method)}</td><td>${escapeHtml(p.note||'')}</td>`; body.appendChild(tr); });
+      table.appendChild(body);
+      doc.appendChild(table);
+      const f = document.createElement('div'); f.style.position='fixed'; f.style.right='18px'; f.style.bottom='18px'; f.style.fontSize='12px'; f.textContent = footerText; doc.appendChild(f);
+      // use html2pdf
+      const opt = {margin:0.5,filename: (activeTracker.name.replace(/[^a-z0-9]/gi,'_').toLowerCase()||'tracker') + '.pdf',image:{type:'jpeg',quality:0.98},html2canvas:{scale:2},jsPDF:{unit:'in',format:'a4',orientation:'portrait'}};
+      html2pdf().set(opt).from(doc).save();
+    });
+
+    // Export/Import JSON
+    btnExportJson.addEventListener('click', ()=>{
+      const all = {users: loadUsers(), current: currentUser, trackers: loadTrackers(currentUser)};
+      const blob = new Blob([JSON.stringify(all, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download = (currentUser||'data') + '_trackers.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    btnImportJson.addEventListener('click', ()=>{
+      const inp = document.createElement('input'); inp.type='file'; inp.accept='application/json'; inp.addEventListener('change', (e)=>{
+        const f = e.target.files[0]; if(!f) return; const reader = new FileReader(); reader.onload = ()=>{
+          try{ const data = JSON.parse(reader.result); if(data.trackers){ saveTrackers(currentUser, data.trackers); alert('Imported trackers for '+currentUser); renderSavedList(); } else alert('JSON invalid: must contain trackers array'); } catch(err){ alert('Invalid JSON'); }
+        }; reader.readAsText(f);
+      }); inp.click();
+    });
+
+    // Utility escape
+    function escapeHtml(s){ if(!s && s!==0) return ''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+    // end
+  </script>
+</body>
+</html>
